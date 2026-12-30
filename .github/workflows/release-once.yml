@@ -1,0 +1,19 @@
+name: Release artifact once
+on:
+  push:
+    paths: ['.github/workflows/release-once.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api repos/$GH_REPO/actions/artifacts/18243191067/zip > a.zip
+          unzip a.zip -d out
+          mapfile -d '' F < <(find out -name '*.apk' -print0)
+          gh release create apk-18243191067 "${F[@]}" --target "$GITHUB_SHA" --title "APK" --notes "From run 52755222519"
