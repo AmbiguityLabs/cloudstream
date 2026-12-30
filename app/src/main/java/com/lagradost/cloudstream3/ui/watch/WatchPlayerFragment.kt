@@ -467,7 +467,7 @@ class WatchPlayerFragment : BaseFragment<FragmentWatchPlayerBinding>(
     ) {
         binding.watchPlayerPoster.loadImage(url, headers = headers) {
             error {
-                getImageFromDrawable(context ?: return@error null, R.drawable.default_cover)
+                getImageFromDrawable(binding.watchPlayerPoster.context, R.drawable.default_cover)
             }
         }
     }

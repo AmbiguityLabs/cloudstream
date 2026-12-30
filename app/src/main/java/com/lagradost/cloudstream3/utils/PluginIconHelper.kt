@@ -117,7 +117,7 @@ object PluginIconHelper {
         }
         loadImage(url) {
             error {
-                getImageFromDrawable(context ?: return@error null, R.drawable.ic_baseline_extension_24)
+                getImageFromDrawable(this@loadPluginLogo.context, R.drawable.ic_baseline_extension_24)
             }
         }
     }

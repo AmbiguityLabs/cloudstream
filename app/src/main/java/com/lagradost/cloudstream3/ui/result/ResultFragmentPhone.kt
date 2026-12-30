@@ -1005,7 +1005,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                     resultPoster.loadImage(d.posterImage, headers = d.posterHeaders) {
                         error {
                             getImageFromDrawable(
-                                context ?: return@error null,
+                                resultPoster.context,
                                 R.drawable.default_cover
                             )
                         }
@@ -1016,7 +1016,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                     ) {
                         error {
                             getImageFromDrawable(
-                                context ?: return@error null,
+                                resultPosterBackground.context,
                                 R.drawable.default_cover
                             )
                         }

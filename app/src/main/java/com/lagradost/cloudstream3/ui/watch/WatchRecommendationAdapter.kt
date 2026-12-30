@@ -57,7 +57,7 @@ class WatchRecommendationAdapter(
             binding.watchRecThumb.loadImage(item.posterUrl, headers = item.posterHeaders) {
                 error {
                     getImageFromDrawable(
-                        context ?: return@error null,
+                        binding.watchRecThumb.context,
                         R.drawable.default_cover
                     )
                 }

@@ -921,7 +921,7 @@ class ResultFragmentTv : BaseFragment<FragmentResultTvBinding>(
                         ).random()
 
                         backgroundPoster.loadImage(d.posterBackgroundImage, headers = d.posterHeaders) {
-                            error { getImageFromDrawable(context ?: return@error null, error) }
+                            error { getImageFromDrawable(backgroundPoster.context, error) }
                         }
 
                         bindLogo(

@@ -194,7 +194,7 @@ class SettingsFragment : BaseFragment<MainSettingsBinding>(
                 binding.settingsProfilePic.let { imageView ->
                     imageView.loadImage(pic) {
                         // Fallback to random error drawable
-                        error { getImageFromDrawable(context ?: return@error null, errorProfilePic) }
+                        error { getImageFromDrawable(imageView.context, errorProfilePic) }
                     }
                 }
                 binding.settingsProfileText.text = login.name

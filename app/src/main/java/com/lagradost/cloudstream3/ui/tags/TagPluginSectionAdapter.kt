@@ -182,7 +182,7 @@ class TagResultCardAdapter(
             binding.tagCardPoster.loadImage(item.posterUrl, headers = item.posterHeaders) {
                 error {
                     getImageFromDrawable(
-                        context ?: return@error null,
+                        binding.tagCardPoster.context,
                         R.drawable.default_cover
                     )
                 }

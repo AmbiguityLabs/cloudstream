@@ -58,7 +58,7 @@ class PluginDetailsFragment(val data: PluginViewData) : BaseBottomSheetDialogFra
         binding.apply {
             pluginIcon.loadImage(metadata.iconUrl?.replace("%size%", "$iconSize")
                 ?.replace("%exact_size%", "$iconSizeExact")) {
-                error { getImageFromDrawable(context ?: return@error null , R.drawable.ic_baseline_extension_24) }
+                error { getImageFromDrawable(pluginIcon.context, R.drawable.ic_baseline_extension_24) }
             }
             pluginName.text = metadata.name.removeSuffix("Provider")
             pluginVersion.text = metadata.version.toString()

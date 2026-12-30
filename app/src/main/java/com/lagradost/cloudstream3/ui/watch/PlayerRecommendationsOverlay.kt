@@ -264,7 +264,7 @@ class PlayerRecommendationsOverlay(
 
                 binding.overlayRecThumb.loadImage(item.posterUrl, headers = item.posterHeaders) {
                     error {
-                        getImageFromDrawable(context ?: return@error null, R.drawable.default_cover)
+                        getImageFromDrawable(binding.overlayRecThumb.context, R.drawable.default_cover)
                     }
                 }
 
