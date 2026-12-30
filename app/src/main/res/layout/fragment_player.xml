@@ -92,6 +92,17 @@
         </FrameLayout>
     </FrameLayout>
 
+    <!-- YouTube-style right-side swipe-over recommendations overlay -->
+    <include
+        android:id="@+id/player_recommendations_overlay"
+        layout="@layout/overlay_player_recommendations"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
    <!-- <FrameLayout
         android:id="@+id/player_torrent_info"
         android:layout_width="match_parent"

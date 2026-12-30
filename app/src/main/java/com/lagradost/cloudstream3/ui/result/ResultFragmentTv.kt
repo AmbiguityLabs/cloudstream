@@ -40,8 +40,12 @@ import com.lagradost.cloudstream3.ui.result.ResultFragment.bindLogo
 import com.lagradost.cloudstream3.ui.result.ResultFragment.getStoredData
 import com.lagradost.cloudstream3.ui.result.ResultFragment.updateUIEvent
 import com.lagradost.cloudstream3.ui.search.SEARCH_ACTION_FOCUSED
+import com.lagradost.cloudstream3.ui.search.SEARCH_ACTION_LOAD
+import com.lagradost.cloudstream3.ui.search.SEARCH_ACTION_PLAY_FILE
 import com.lagradost.cloudstream3.ui.search.SearchAdapter
 import com.lagradost.cloudstream3.ui.search.SearchHelper
+import com.lagradost.cloudstream3.ui.tags.TagActionDialog
+import com.lagradost.cloudstream3.ui.watch.WatchPlayerFragment
 import com.lagradost.cloudstream3.ui.setRecycledViewPool
 import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
 import com.lagradost.cloudstream3.ui.settings.Globals.TV
@@ -422,9 +426,16 @@ class ResultFragmentTv : BaseFragment<FragmentResultTvBinding>(
                 SearchAdapter(
                     resultRecommendationsList,
                 ) { callback ->
-                    if (callback.action == SEARCH_ACTION_FOCUSED) {
-                        toggleEpisodes(false)
-                    } else SearchHelper.handleSearchClickCallback(callback)
+                    when (callback.action) {
+                        SEARCH_ACTION_FOCUSED -> toggleEpisodes(false)
+                        SEARCH_ACTION_LOAD, SEARCH_ACTION_PLAY_FILE -> {
+                            activity.navigate(
+                                R.id.global_to_navigation_watch_player,
+                                WatchPlayerFragment.newArgs(callback.card)
+                            )
+                        }
+                        else -> SearchHelper.handleSearchClickCallback(callback)
+                    }
                 }
 
             resultEpisodes.setRecycledViewPool(EpisodeAdapter.sharedPool)
@@ -923,7 +934,18 @@ class ResultFragmentTv : BaseFragment<FragmentResultTvBinding>(
                         comingSoon = d.comingSoon
                         resultTvComingSoon.isVisible = d.comingSoon
 
-                        populateChips(resultTag, d.tags)
+                        populateChips(
+                            view = resultTag,
+                            tags = d.tags,
+                            onTagClick = { tag ->
+                                val apiName = viewModel.currentRepo?.name ?: getStoredData()?.apiName
+                                TagActionDialog.show(
+                                    fragmentManager = parentFragmentManager,
+                                    tag = tag,
+                                    apiName = apiName
+                                )
+                            }
+                        )
                         val prefs =
                             androidx.preference.PreferenceManager.getDefaultSharedPreferences(root.context)
                         val showCast = prefs.getBoolean(

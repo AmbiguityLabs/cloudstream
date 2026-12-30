@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
@@ -68,8 +69,12 @@ import com.lagradost.cloudstream3.ui.quicksearch.QuickSearchFragment
 import com.lagradost.cloudstream3.ui.result.ResultFragment.bindLogo
 import com.lagradost.cloudstream3.ui.result.ResultFragment.getStoredData
 import com.lagradost.cloudstream3.ui.result.ResultFragment.updateUIEvent
+import com.lagradost.cloudstream3.ui.search.SEARCH_ACTION_LOAD
+import com.lagradost.cloudstream3.ui.search.SEARCH_ACTION_PLAY_FILE
 import com.lagradost.cloudstream3.ui.search.SearchAdapter
 import com.lagradost.cloudstream3.ui.search.SearchHelper
+import com.lagradost.cloudstream3.ui.tags.TagActionDialog
+import com.lagradost.cloudstream3.ui.watch.WatchPlayerFragment
 import com.lagradost.cloudstream3.ui.setRecycledViewPool
 import com.lagradost.cloudstream3.ui.settings.SettingsGeneral.Companion.pickDownloadPath
 import com.lagradost.cloudstream3.ui.settings.utils.getChooseFolderLauncher
@@ -92,6 +97,7 @@ import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
 import com.lagradost.cloudstream3.utils.UIHelper.dismissSafe
 import com.lagradost.cloudstream3.utils.UIHelper.fixSystemBarsPadding
 import com.lagradost.cloudstream3.utils.UIHelper.hideKeyboard
+import com.lagradost.cloudstream3.utils.UIHelper.navigate
 import com.lagradost.cloudstream3.utils.UIHelper.popCurrentPage
 import com.lagradost.cloudstream3.utils.UIHelper.populateChips
 import com.lagradost.cloudstream3.utils.UIHelper.popupMenuNoIconsAndNoStringRes
@@ -243,6 +249,28 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
             playerHostView?.playerError(exception)
         } else {
             nextMirror()
+        }
+    }
+
+    override fun onMuteChanged(isMuted: Boolean) {
+        updateTrailerMuteUI(isMuted)
+    }
+
+    private fun updateTrailerMuteUI(isMuted: Boolean = player.isMuted()) {
+        playerBinding?.playerMute?.apply {
+            setImageResource(
+                if (isMuted) R.drawable.ic_baseline_volume_off_24
+                else R.drawable.ic_baseline_volume_up_24
+            )
+            contentDescription = getString(
+                if (isMuted) R.string.player_unmute else R.string.player_mute
+            )
+            val tintColor = if (isMuted) {
+                context?.colorFromAttribute(R.attr.colorPrimary) ?: Color.WHITE
+            } else {
+                Color.WHITE
+            }
+            imageTintList = ColorStateList.valueOf(tintColor)
         }
     }
 
@@ -460,6 +488,11 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
         playerBinding = binding.root.findViewById<View?>(R.id.player_holder)?.let {
             TrailerCustomLayoutBinding.bind(it)
         }
+        playerBinding?.playerMute?.setOnClickListener {
+            player.handleEvent(CSPlayerEvent.ToggleMute)
+            playerHostView?.scheduleAutoHide()
+        }
+        updateTrailerMuteUI()
         playerHostView?.initialize()
 
         // ===== setup =====
@@ -720,7 +753,16 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                     SearchAdapter(
                         this,
                     ) { callback ->
-                        SearchHelper.handleSearchClickCallback(callback)
+                        when (callback.action) {
+                            SEARCH_ACTION_LOAD, SEARCH_ACTION_PLAY_FILE -> {
+                                player.onPause()
+                                activity.navigate(
+                                    R.id.global_to_navigation_watch_player,
+                                    WatchPlayerFragment.newArgs(callback.card)
+                                )
+                            }
+                            else -> SearchHelper.handleSearchClickCallback(callback)
+                        }
                     }
             }
         }
@@ -998,7 +1040,18 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                         }
                     }
 
-                    populateChips(resultTag, d.tags)
+                    populateChips(
+                        view = resultTag,
+                        tags = d.tags,
+                        onTagClick = { tag ->
+                            val apiName = viewModel.currentRepo?.name ?: getStoredData()?.apiName
+                            TagActionDialog.show(
+                                fragmentManager = parentFragmentManager,
+                                tag = tag,
+                                apiName = apiName
+                            )
+                        }
+                    )
 
                     resultComingSoon.isVisible = d.comingSoon
                     resultDataHolder.isGone = d.comingSoon

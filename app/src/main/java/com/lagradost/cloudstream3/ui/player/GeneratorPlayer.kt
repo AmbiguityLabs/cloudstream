@@ -124,6 +124,10 @@ import com.lagradost.cloudstream3.utils.UIHelper.dismissSafe
 import com.lagradost.cloudstream3.utils.UIHelper.fixSystemBarsPadding
 import com.lagradost.cloudstream3.utils.UIHelper.hideProgress
 import com.lagradost.cloudstream3.utils.UIHelper.hideSystemUI
+import com.lagradost.cloudstream3.ui.watch.PlayerRecommendationsOverlay
+import com.lagradost.cloudstream3.ui.watch.RecommendationEngine
+import com.lagradost.cloudstream3.ui.watch.WatchPlayerFragment
+import com.lagradost.cloudstream3.utils.UIHelper.navigate
 import com.lagradost.cloudstream3.utils.UIHelper.popCurrentPage
 import com.lagradost.cloudstream3.utils.UIHelper.showProgress
 import com.lagradost.cloudstream3.utils.UIHelper.toPx
@@ -183,6 +187,9 @@ class GeneratorPlayer : FullScreenPlayer() {
 
     private lateinit var viewModel: PlayerGeneratorViewModel //by activityViewModels()
     private lateinit var sync: SyncViewModel
+
+    private var recommendationsOverlay: PlayerRecommendationsOverlay? = null
+    private var recommendationsJob: Job? = null
 
     private var currentSelectedLink: Pair<ExtractorLink?, ExtractorUri?>? = null
     private var currentSelectedSubtitles: SubtitleData? = null
@@ -2406,9 +2413,48 @@ class GeneratorPlayer : FullScreenPlayer() {
     }
 
     fun exitPlayer() {
+        if (recommendationsOverlay?.isOpen == true) {
+            recommendationsOverlay?.hide()
+            return
+        }
         playerHostView?.exitFullscreen()
         player.release()
         activity?.popCurrentPage()
+    }
+
+    override fun onSwipeOpenRecommendations(): Boolean {
+        val overlay = recommendationsOverlay ?: return false
+        if (overlay.isOpen) return false
+        val page = (viewModel.generator as? RepoLinkGenerator)?.page ?: return false
+        overlay.show()
+        if (RecommendationEngine.getCached(page.apiName, page.url) == null) {
+            loadOverlayRecommendations(forceRefresh = false, preferRandomCategory = false)
+        }
+        return true
+    }
+
+    private fun loadOverlayRecommendations(forceRefresh: Boolean, preferRandomCategory: Boolean) {
+        val page = (viewModel.generator as? RepoLinkGenerator)?.page ?: return
+        val overlay = recommendationsOverlay ?: return
+        recommendationsJob?.cancel()
+        overlay.setLoading(true)
+        recommendationsJob = viewLifecycleOwner.lifecycleScope.launch {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                RecommendationEngine.loadRecommendations(
+                    response = page,
+                    forceRefresh = forceRefresh,
+                    preferRandomCategory = preferRandomCategory
+                )
+            }
+            recommendationsOverlay?.submitResult(result)
+        }
+    }
+
+    override fun onDestroyView() {
+        recommendationsJob?.cancel()
+        recommendationsJob = null
+        recommendationsOverlay = null
+        super.onDestroyView()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -2490,6 +2536,36 @@ class GeneratorPlayer : FullScreenPlayer() {
 
         binding.playerLoadingGoBack.setOnClickListener {
             exitPlayer()
+        }
+
+        // Attach YouTube-style right-side swipe-over recommendations overlay
+        val activePage = (viewModel.generator as? RepoLinkGenerator)?.page
+        if (activePage != null) {
+            recommendationsOverlay = PlayerRecommendationsOverlay(
+                binding = binding.playerRecommendationsOverlay,
+                onItemClick = { rec ->
+                    playerHostView?.exitFullscreen()
+                    player.release()
+                    activity.navigate(
+                        R.id.global_to_navigation_watch_player,
+                        WatchPlayerFragment.newArgs(rec)
+                    )
+                },
+                onRefreshClick = {
+                    loadOverlayRecommendations(forceRefresh = true, preferRandomCategory = true)
+                },
+                onVisibilityChanged = { visible ->
+                    if (visible) {
+                        uiReset()
+                    }
+                }
+            ).also {
+                it.setHandleVisible(true)
+            }
+            // Preload smart recommendations quietly in the background so swipe opens instantaneously
+            loadOverlayRecommendations(forceRefresh = false, preferRandomCategory = false)
+        } else {
+            binding.playerRecommendationsOverlay.playerRecOverlayRoot.isVisible = false
         }
 
         playerBinding?.downloadHeader?.setOnClickListener {

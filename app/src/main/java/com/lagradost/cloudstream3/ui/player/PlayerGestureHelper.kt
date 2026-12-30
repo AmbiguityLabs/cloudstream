@@ -1121,6 +1121,19 @@ class PlayerGestureHelper(private val playerView: PlayerView) {
                                 TouchAction.Volume else TouchAction.Brightness
                         }
                     }
+                    // Right-edge leftward swipe opens YouTube-style recommendations overlay
+                    if (!isLocked && startTouch.x >= view.width * 0.78f && diffFromStart.x > 0f &&
+                        abs(diffFromStart.x * 100 / screenHeightWithOrientation) > MINIMUM_HORIZONTAL_SWIPE &&
+                        abs(diffFromStart.x) > abs(diffFromStart.y)
+                    ) {
+                        if (playerView.callbacks?.onSwipeOpenRecommendations() == true) {
+                            holdHandler.removeCallbacks(holdRunnable)
+                            playerView.callbacks?.onHidePlayerUI()
+                            isCurrentTouchValid = false
+                            currentTouchAction = null
+                            return true
+                        }
+                    }
                     if (swipeHorizontalEnabled && !isLocked) {
                         if (abs(diffFromStart.x * 100 / screenHeightWithOrientation) > MINIMUM_HORIZONTAL_SWIPE) {
                             holdHandler.removeCallbacks(holdRunnable)

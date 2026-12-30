@@ -1079,6 +1079,24 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         }
     }
 
+    private fun updateMuteUI(isMuted: Boolean = player.isMuted()) {
+        playerBinding?.apply {
+            playerMuteBtt.setIconResource(
+                if (isMuted) R.drawable.ic_baseline_volume_off_24
+                else R.drawable.ic_baseline_volume_up_24
+            )
+            playerMuteBtt.setText(if (isMuted) R.string.player_unmute else R.string.player_mute)
+            val color = if (isMuted) context?.colorFromAttribute(R.attr.colorPrimary)
+            else Color.WHITE
+            if (color != null) {
+                playerMuteBtt.setTextColor(color)
+                playerMuteBtt.iconTint = ColorStateList.valueOf(color)
+                playerMuteBtt.rippleColor =
+                    ColorStateList.valueOf(Color.argb(50, color.red, color.green, color.blue))
+            }
+        }
+    }
+
     protected fun autoHide() {
         metadataVisibilityToken++
         playerHostView?.scheduleAutoHide()
@@ -1146,6 +1164,10 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
     // The speedup button show/hide and speed change are handled by PlayerView.
     override fun onHoldSpeedUp(show: Boolean) {
         if (show && isShowing) onClickChange()
+    }
+
+    override fun onMuteChanged(isMuted: Boolean) {
+        updateMuteUI(isMuted)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -1374,6 +1396,7 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             shadowOverlay.isVisible = false
         }
         updateLockUI()
+        updateMuteUI()
         updateUIVisibility()
         animateLayoutChanges()
         playerHostView?.gestureHelper?.resetFastForwardText()
@@ -1509,6 +1532,12 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
                     playerPausePlay.requestFocus()
                 }
                 player.handleEvent(CSPlayerEvent.SkipCurrentChapter)
+            }
+
+            playerMuteBtt.setOnClickListener {
+                onPlayerInteraction()
+                autoHide()
+                player.handleEvent(CSPlayerEvent.ToggleMute)
             }
 
             playerRotateBtt.setOnClickListener {

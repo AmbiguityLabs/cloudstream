@@ -129,6 +129,17 @@ data class RequestAudioFocusEvent(
     override val source: PlayerEventSource = PlayerEventSource.Player
 ) : PlayerEvent()
 
+/** current player is muted, release audio focus so external apps can play freely */
+data class AbandonAudioFocusEvent(
+    override val source: PlayerEventSource = PlayerEventSource.Player
+) : PlayerEvent()
+
+/** emitted whenever player mute state changes */
+data class MuteChangedEvent(
+    val isMuted: Boolean,
+    override val source: PlayerEventSource = PlayerEventSource.Player
+) : PlayerEvent()
+
 /** Pause event, separate from StatusEvent */
 data class PauseEvent(
     override val source: PlayerEventSource = PlayerEventSource.Player
@@ -291,4 +302,10 @@ interface IPlayer {
 
     /** Get the current subtitle cues, for use with syncing */
     fun getSubtitleCues(): List<SubtitleCue>
+
+    /** Whether player audio is currently muted with audio focus released */
+    fun isMuted(): Boolean = false
+
+    /** Explicitly set player mute state and release/restore audio focus accordingly */
+    fun setMuted(muted: Boolean, source: PlayerEventSource = PlayerEventSource.UI) {}
 }

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -17,6 +18,8 @@ import androidx.annotation.MainThread
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.C.TIME_UNSET
 import androidx.media3.common.C.TRACK_TYPE_AUDIO
 import androidx.media3.common.C.TRACK_TYPE_TEXT
@@ -176,6 +179,32 @@ class CS3IPlayer : IPlayer {
         private set
 
     private var lastMuteVolume: Float = 1.0f
+    private var isMutedState: Boolean = false
+
+    override fun isMuted(): Boolean = isMutedState
+
+    override fun setMuted(muted: Boolean, source: PlayerEventSource) {
+        val exo = exoPlayer
+        if (muted) {
+            if (exo != null && exo.volume > 0f) {
+                lastMuteVolume = exo.volume
+            }
+            isMutedState = true
+            exo?.volume = 0f
+            exo?.setHandleAudioBecomingNoisy(false)
+            exo?.setAudioAttributes(DEFAULT_MEDIA_AUDIO_ATTRIBUTES, false)
+            event(AbandonAudioFocusEvent(source))
+        } else {
+            isMutedState = false
+            exo?.volume = lastMuteVolume.coerceAtLeast(0.01f)
+            exo?.setHandleAudioBecomingNoisy(true)
+            exo?.setAudioAttributes(DEFAULT_MEDIA_AUDIO_ATTRIBUTES, false)
+            if (exo?.isPlaying == true) {
+                event(RequestAudioFocusEvent(source))
+            }
+        }
+        event(MuteChangedEvent(isMutedState, source))
+    }
 
     private var currentLink: ExtractorLink? = null
     private var currentDownloadedFile: ExtractorUri? = null
@@ -741,7 +770,10 @@ class CS3IPlayer : IPlayer {
         Log.i(TAG, "onStop")
 
         saveData()
-        if (!isAudioOnlyBackground) {
+        val keepPlayingInMultiWindow = isMutedState &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            activity?.isInMultiWindowMode == true
+        if (!isAudioOnlyBackground && !keepPlayingInMultiWindow) {
             handleEvent(CSPlayerEvent.Pause, PlayerEventSource.Player)
         }
         //releasePlayer()
@@ -750,7 +782,8 @@ class CS3IPlayer : IPlayer {
     override fun onPause() {
         Log.i(TAG, "onPause")
         saveData()
-        if (!isAudioOnlyBackground) {
+        // Keep playing when muted so overlays, split-screen, or external audio apps never interrupt playback.
+        if (!isAudioOnlyBackground && !isMutedState) {
             handleEvent(CSPlayerEvent.Pause, PlayerEventSource.Player)
         }
         //releasePlayer()
@@ -776,6 +809,10 @@ class CS3IPlayer : IPlayer {
     companion object {
         private const val CRONET_TIMEOUT_MS = 15_000
         private const val SKIP_CHAPTER_END_MARGIN_MS = 500L
+        private val DEFAULT_MEDIA_AUDIO_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
 
         /**
          * Single shared engine, to minimize the overhead of maintaining many as:
@@ -1057,6 +1094,12 @@ class CS3IPlayer : IPlayer {
     override fun handleEvent(event: CSPlayerEvent, source: PlayerEventSource) {
         Log.i(TAG, "handleEvent ${event.name}")
         try {
+            // Handle mute even before exoPlayer is created so audio focus is never grabbed while loading.
+            if (event == CSPlayerEvent.ToggleMute) {
+                setMuted(!isMutedState, source)
+                return
+            }
+
             exoPlayer?.apply {
                 when (event) {
                     CSPlayerEvent.Play -> {
@@ -1085,16 +1128,7 @@ class CS3IPlayer : IPlayer {
                         pause()
                     }
 
-                    CSPlayerEvent.ToggleMute -> {
-                        if (volume <= 0) {
-                            //is muted
-                            volume = lastMuteVolume
-                        } else {
-                            // is not muted
-                            lastMuteVolume = volume
-                            volume = 0f
-                        }
-                    }
+                    CSPlayerEvent.ToggleMute -> Unit
 
                     CSPlayerEvent.PlayPauseToggle -> {
                         if (isPlaying) {
@@ -1543,7 +1577,10 @@ class CS3IPlayer : IPlayer {
                 MergingMediaSource(*allSources.toTypedArray()),
                 playbackPosition
             )
-            setHandleAudioBecomingNoisy(true)
+            // Manage audio focus explicitly via AppContextUtils so muted playback never pauses on focus loss.
+            setAudioAttributes(DEFAULT_MEDIA_AUDIO_ATTRIBUTES, false)
+            volume = if (isMutedState) 0f else lastMuteVolume.coerceAtLeast(0.01f)
+            setHandleAudioBecomingNoisy(!isMutedState)
             setPlaybackSpeed(playBackSpeed)
             this.addAnalyticsListener(tracksAnalyticsListener)
         }
@@ -1767,7 +1804,9 @@ class CS3IPlayer : IPlayer {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     super.onIsPlayingChanged(isPlaying)
                     if (isPlaying) {
-                        event(RequestAudioFocusEvent())
+                        if (!isMutedState) {
+                            event(RequestAudioFocusEvent())
+                        }
                         onRenderFirst()
                     }
                 }

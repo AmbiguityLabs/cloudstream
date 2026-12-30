@@ -62,6 +62,7 @@ import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
 import com.lagradost.cloudstream3.ui.subtitles.SaveCaptionStyle
 import com.lagradost.cloudstream3.ui.subtitles.SubtitlesFragment
 import com.lagradost.cloudstream3.utils.AppContextUtils
+import com.lagradost.cloudstream3.utils.AppContextUtils.abandonLocalAudioFocus
 import com.lagradost.cloudstream3.utils.AppContextUtils.requestLocalAudioFocus
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.UIHelper.hideKeyboard
@@ -162,6 +163,13 @@ class PlayerView @JvmOverloads constructor(
          * Implement to hide the player controls.
          */
         fun onAutoHideUI() {}
+        /**
+         * Called when the user swipes inward (right-to-left) from the right edge of the player.
+         * Return true if the host handled it (e.g., opened the YouTube-style recommendations overlay).
+         */
+        fun onSwipeOpenRecommendations(): Boolean = false
+        /** Called whenever the player's mute state changes. */
+        fun onMuteChanged(isMuted: Boolean) {}
     }
 
     var callbacks: Callbacks? = null
@@ -637,9 +645,14 @@ class PlayerView @JvmOverloads constructor(
     }
 
     private fun requestAudioFocus() {
+        if (player.isMuted()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             (context as? Activity)?.requestLocalAudioFocus(AppContextUtils.getFocusRequest())
         }
+    }
+
+    private fun abandonAudioFocus() {
+        (context as? Activity)?.abandonLocalAudioFocus()
     }
 
     private fun playerUpdated(player: Any?) {
@@ -656,6 +669,10 @@ class PlayerView @JvmOverloads constructor(
             exoPlayerView?.player = player
             exoPlayerView?.performClick()
         }
+        if (this.player.isMuted()) {
+            abandonAudioFocus()
+        }
+        callbacks?.onMuteChanged(this.player.isMuted())
         callbacks?.playerUpdated(player)
     }
 
@@ -805,6 +822,8 @@ class PlayerView @JvmOverloads constructor(
             is EmbeddedSubtitlesFetchedEvent -> callbacks?.embeddedSubtitlesFetched(event.tracks)
             is ErrorEvent -> callbacks?.playerError(event.error) ?: playerError(event.error)
             is RequestAudioFocusEvent -> requestAudioFocus()
+            is AbandonAudioFocusEvent -> abandonAudioFocus()
+            is MuteChangedEvent -> callbacks?.onMuteChanged(event.isMuted)
             is EpisodeSeekEvent -> when (event.offset) {
                 -1 -> callbacks?.prevEpisode()
                 1 -> callbacks?.nextEpisode()

@@ -81,6 +81,46 @@
     </action>
 
     <action
+        android:id="@+id/global_to_navigation_tag_results"
+        app:destination="@id/navigation_tag_results"
+        app:enterAnim="@anim/enter_anim"
+        app:exitAnim="@anim/exit_anim"
+        app:popEnterAnim="@anim/enter_anim"
+        app:popExitAnim="@anim/exit_anim">
+        <argument
+            android:name="tag"
+            app:argType="string" />
+        <argument
+            android:name="providerName"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </action>
+
+    <action
+        android:id="@+id/global_to_navigation_watch_player"
+        app:destination="@id/navigation_watch_player"
+        app:enterAnim="@anim/enter_anim"
+        app:exitAnim="@anim/exit_anim"
+        app:popEnterAnim="@anim/enter_anim"
+        app:popExitAnim="@anim/exit_anim">
+        <argument
+            android:name="watch_url"
+            app:argType="string" />
+        <argument
+            android:name="watch_api_name"
+            app:argType="string" />
+        <argument
+            android:name="watch_name"
+            app:argType="string" />
+        <argument
+            android:name="watch_poster_url"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </action>
+
+    <action
         android:id="@+id/global_to_navigation_home"
         app:destination="@id/navigation_home"
         app:enterAnim="@anim/enter_anim"
@@ -568,6 +608,26 @@
         app:popEnterAnim="@anim/enter_anim"
         app:popExitAnim="@anim/exit_anim"
         tools:layout="@layout/fragment_player" />
+
+    <fragment
+        android:id="@+id/navigation_tag_results"
+        android:name="com.lagradost.cloudstream3.ui.tags.TagResultsFragment"
+        android:layout_height="match_parent"
+        app:enterAnim="@anim/enter_anim"
+        app:exitAnim="@anim/exit_anim"
+        app:popEnterAnim="@anim/enter_anim"
+        app:popExitAnim="@anim/exit_anim"
+        tools:layout="@layout/fragment_tag_results" />
+
+    <fragment
+        android:id="@+id/navigation_watch_player"
+        android:name="com.lagradost.cloudstream3.ui.watch.WatchPlayerFragment"
+        android:layout_height="match_parent"
+        app:enterAnim="@anim/enter_anim"
+        app:exitAnim="@anim/exit_anim"
+        app:popEnterAnim="@anim/enter_anim"
+        app:popExitAnim="@anim/exit_anim"
+        tools:layout="@layout/fragment_watch_player" />
 
     <fragment
         android:id="@+id/navigation_test_providers"

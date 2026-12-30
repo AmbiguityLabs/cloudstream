@@ -861,7 +861,7 @@
                             android:id="@+id/player_lock"
                             style="@style/VideoButton"
                             android:nextFocusLeft="@id/player_skip_episode"
-                            android:nextFocusRight="@id/player_resize_btt"
+                            android:nextFocusRight="@id/player_mute_btt"
                             android:text="@string/video_lock"
                             app:icon="@drawable/video_locked"
 
@@ -874,9 +874,17 @@
                             android:orientation="horizontal">
 
                             <com.google.android.material.button.MaterialButton
-                                android:id="@+id/player_rotate_btt"
+                                android:id="@+id/player_mute_btt"
                                 style="@style/VideoButton"
                                 android:nextFocusLeft="@id/player_lock"
+                                android:nextFocusRight="@id/player_rotate_btt"
+                                android:text="@string/player_mute"
+                                app:icon="@drawable/ic_baseline_volume_up_24" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/player_rotate_btt"
+                                style="@style/VideoButton"
+                                android:nextFocusLeft="@id/player_mute_btt"
 
                                 android:nextFocusRight="@id/player_resize_btt"
                                 android:text="@string/rotate_video"

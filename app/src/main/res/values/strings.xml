@@ -833,4 +833,23 @@
     <string name="installed_plugins">Installed plugins</string>
     <string name="tunneled_playback">Tunneled playback</string>
     <string name="tunneled_playback_desc">Tunneled playback may improve stuttering on 4k videos, but may also cause playback issues on unsupported devices</string>
+    <string name="tag_browse_on_plugin">Browse on %s</string>
+    <string name="tag_search_everywhere">Browse everywhere</string>
+    <string name="tag_results_subtitle_single">%1$s • %2$d items</string>
+    <string name="tag_results_subtitle_multi">%1$d plugins • %2$d items</string>
+    <string name="tag_loading_plugins">Loading from plugins…</string>
+    <string name="tag_no_results">No items found for this tag</string>
+    <string name="tag_filter_all">All</string>
+    <string name="tag_load_more">More</string>
+    <string name="watch_loading_stream">Loading stream…</string>
+    <string name="watch_no_stream">Unable to load playable stream</string>
+    <string name="watch_action_sources">Sources</string>
+    <string name="watch_action_details">Details</string>
+    <string name="watch_action_browser">Browser</string>
+    <string name="watch_up_next">Up next</string>
+    <string name="watch_no_recommendations">No recommendations available</string>
+    <string name="rec_overlay_loading">Finding recommendations…</string>
+    <string name="rec_source_plugin">From %s</string>
+    <string name="player_mute">Mute</string>
+    <string name="player_unmute">Unmute</string>
 </resources>

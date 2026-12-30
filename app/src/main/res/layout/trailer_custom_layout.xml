@@ -764,7 +764,7 @@
                     android:layout_height="30dp"
                     android:layout_gravity="center|center_vertical"
 
-                    android:layout_marginEnd="30dp"
+                    android:layout_marginEnd="10dp"
                     android:includeFontPadding="false"
                     android:minWidth="50dp"
                     android:paddingLeft="4dp"
@@ -773,7 +773,7 @@
                     android:textSize="14sp"
                     android:textStyle="normal"
                     app:layout_constraintBaseline_toBaselineOf="@id/exo_position"
-                    app:layout_constraintEnd_toEndOf="@id/player_fullscreen"
+                    app:layout_constraintEnd_toStartOf="@id/player_mute"
                     tools:text="23:20" />
                 <TextView
                     android:id="@+id/time_live"
@@ -781,7 +781,7 @@
                     android:layout_height="30dp"
                     android:layout_gravity="center|center_vertical"
                     android:text="@string/player_is_live"
-                    android:layout_marginEnd="30dp"
+                    android:layout_marginEnd="10dp"
                     android:includeFontPadding="false"
                     android:minWidth="50dp"
                     android:paddingLeft="4dp"
@@ -791,7 +791,7 @@
                     android:textStyle="normal"
                     android:visibility="gone"
                     app:layout_constraintBaseline_toBaselineOf="@id/exo_position"
-                    app:layout_constraintEnd_toEndOf="@id/player_fullscreen" />
+                    app:layout_constraintEnd_toStartOf="@id/player_mute" />
 
                 <TextView
                     android:id="@+id/time_left"
@@ -799,7 +799,7 @@
                     android:layout_height="30dp"
                     android:layout_gravity="center|center_vertical"
 
-                    android:layout_marginEnd="30dp"
+                    android:layout_marginEnd="10dp"
                     android:includeFontPadding="false"
                     android:minWidth="50dp"
                     android:paddingLeft="4dp"
@@ -809,8 +809,21 @@
                     android:textStyle="normal"
                     android:visibility="gone"
                     app:layout_constraintBaseline_toBaselineOf="@id/exo_position"
-                    app:layout_constraintEnd_toEndOf="@id/player_fullscreen"
+                    app:layout_constraintEnd_toStartOf="@id/player_mute"
                     tools:text="-23:20" />
+
+                <ImageView
+                    android:id="@+id/player_mute"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/player_mute"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_baseline_volume_up_24"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/player_fullscreen"
+                    app:tint="@color/white" />
 
                 <ImageView
                     android:id="@+id/player_fullscreen"
